@@ -360,16 +360,53 @@ function changeDocumentType(){
  if(h2 && (h2.textContent.includes('SURAT JALAN')||h2.textContent.includes('PINDAH BARANG'))) h2.textContent=type;
 }
 </script>
-<script src="https://pdldmhrtzzoepqoodvnn.supabase.co/rest></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <div id="cloudBar" style="position:fixed;bottom:12px;right:12px;z-index:999;background:#fff;color:#17324a;padding:12px;border:1px solid #aab8c2;border-radius:9px;box-shadow:0 3px 14px #0002;max-width:340px">
-<strong id="cloudStatus">Menyiapkan koneksi online...</strong><br><small id="cloudDetail"></small><div id="cloudSetup" style="display:none;margin-top:8px"><input id="cloudUrl" placeholder="https://pdldmhrtzzoepqoodvnn.supabase.co/rest" style="width:100%;padding:7px"><input id="cloudKey" placeholder="Publishable / anon key" style="width:100%;padding:7px;margin-top:4px"><button onclick="configureCloud()">Simpan konfigurasi</button></div><div id="cloudLogin" style="display:none;margin-top:8px"><input id="cloudEmail" type="email" placeholder="Email admin" style="width:100%;padding:7px"><input id="cloudPass" type="password" placeholder="Password" style="width:100%;padding:7px;margin-top:4px"><button onclick="loginCloud()">Masuk</button><button onclick="logoutCloud()">Keluar</button></div><button onclick="showCloudSetup()">Pengaturan koneksi</button><button onclick="refreshCloud()">↻ Sinkronkan</button></div>
+<strong id="cloudStatus">Menyiapkan koneksi online...</strong><br><small id="cloudDetail"></small><div id="cloudSetup" style="display:none;margin-top:8px">
+<label for="cloudUrl" style="display:block;font-size:12px;margin:6px 0 3px">Supabase Project URL</label>
+<input id="cloudUrl" type="url" placeholder="https://xxxx.supabase.co" autocomplete="url" style="width:100%;padding:8px">
+<label for="cloudKey" style="display:block;font-size:12px;margin:8px 0 3px">Publishable Key (atau legacy anon key)</label>
+<div style="display:flex;gap:5px">
+<input id="cloudKey" type="password" placeholder="sb_publishable_..." autocomplete="off" style="width:100%;padding:8px">
+<button type="button" class="light" onclick="toggleCloudKey()" style="padding:7px 9px">Lihat</button>
+</div>
+<small style="display:block;margin:5px 0;color:#68778a">Gunakan key publik/publishable dari Supabase. Jangan masukkan service_role atau secret key.</small>
+<button type="button" onclick="configureCloud()">Simpan konfigurasi</button>
+<button type="button" class="light" onclick="loadCloudSettings()">Muat konfigurasi tersimpan</button>
+</div><div id="cloudLogin" style="display:none;margin-top:8px"><input id="cloudEmail" type="email" placeholder="Email admin" style="width:100%;padding:7px"><input id="cloudPass" type="password" placeholder="Password" style="width:100%;padding:7px;margin-top:4px"><button onclick="loginCloud()">Masuk</button><button onclick="logoutCloud()">Keluar</button></div><button onclick="showCloudSetup()">Pengaturan koneksi</button><button onclick="refreshCloud()">↻ Sinkronkan</button></div>
 <script>
 let cloud=null, cloudReady=false, cloudDocs=[], loadedId=null, historyOpen=false;
 const originalUpdate=updateNumber;
 const originalInit=init;
 function statusCloud(t,d=''){ $('cloudStatus').textContent=t;$('cloudDetail').textContent=d; }
-function showCloudSetup(){ $('cloudSetup').style.display='block'; }
-function configureCloud(){const u=$('cloudUrl').value.trim(),k=$('cloudKey').value.trim();if(!/^https:\/\/[^/]+\.supabase\.co$/.test(u)||!k){alert('Isi Project URL dan publishable/anon key yang valid.');return;}localStorage.setItem('afj_cloud_url',u);localStorage.setItem('afj_cloud_key',k);location.reload();}
+function showCloudSetup(){
+ $('cloudSetup').style.display='block';
+ loadCloudSettings();
+}
+function loadCloudSettings(){
+ $('cloudUrl').value=localStorage.getItem('afj_cloud_url')||'';
+ $('cloudKey').value=localStorage.getItem('afj_cloud_key')||'';
+}
+function toggleCloudKey(){
+ const field=$('cloudKey');
+ field.type=field.type==='password'?'text':'password';
+}
+function configureCloud(){
+ const u=$('cloudUrl').value.trim().replace(/\/$/,'');
+ const k=$('cloudKey').value.trim();
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(u)||!k){
+  alert('Periksa Project URL dan Publishable Key. Contoh URL: https://xxxx.supabase.co');
+  return;
+ }
+ if(/^sb_secret_/i.test(k)||/^eyJ/i.test(k) && k.toLowerCase().includes('service_role')){
+  alert('Jangan gunakan secret/service_role key. Gunakan Publishable Key atau legacy anon key.');
+  return;
+ }
+ localStorage.setItem('afj_cloud_url',u);
+ localStorage.setItem('afj_cloud_key',k);
+ alert('Konfigurasi berhasil disimpan. Halaman akan dimuat ulang untuk menghubungkan database.');
+ location.reload();
+}
 async function loginCloud(){const {error}=await cloud.auth.signInWithPassword({email:$('cloudEmail').value.trim(),password:$('cloudPass').value});if(error)alert(error.message);}
 async function logoutCloud(){await cloud.auth.signOut();location.reload();}
 function requireCloud(){if(!cloudReady){alert('Database online belum siap. Hubungkan Supabase dan masuk terlebih dahulu.');return false;}return true;}
