@@ -179,6 +179,12 @@ header .header-sub{height:auto!important;padding:9px 0!important;color:#b00000!i
   }
 }
 
+
+/* Sembunyikan panel koneksi/login (termasuk email akun) saat mencetak atau menyimpan PDF */
+@media print {
+  #cloudBar { display: none !important; }
+}
+
 </style>
 </head>
 <body>
